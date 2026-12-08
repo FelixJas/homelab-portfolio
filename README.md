@@ -24,17 +24,22 @@ flowchart LR
         vps[Pangolin<br/>reverse proxy + tunnel server]
     end
 
-    subgraph proxmox [Proxmox VE hosts: pve-01, pve-02]
-        subgraph vms [VMs]
+    subgraph pve01 [Proxmox host pve-01]
+        subgraph pve01vms [VMs]
             docker[docker-01<br/>main Docker host<br/>+ Nginx Proxy Manager]
-            gpu[gpu-01<br/>NVIDIA GPU]
             forgejo[forgejo]
             overleaf[overleaf]
         end
-        subgraph lxcs [LXCs]
+        subgraph pve01lxcs [LXCs]
             adguard[adguard<br/>DNS]
             pbs[pbs<br/>Proxmox Backup Server]
             files[file-share<br/>Samba file shares]
+        end
+    end
+
+    subgraph pve02 [Proxmox host pve-02]
+        subgraph pve02vms [VMs]
+            gpu[gpu-01<br/>NVIDIA GPU]
         end
     end
 
