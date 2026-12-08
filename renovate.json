@@ -1,0 +1,37 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "dependencyDashboard": true,
+  "labels": ["renovate"],
+  "assignees": ["FelixJas"],
+  "prHourlyLimit": 2,
+  "pinDigests": false,
+  "pruneStaleBranches": false,
+  "hostRules": [
+    {"matchHost": "docker.io",        "concurrentRequestLimit": 2},
+    {"matchHost": "codeberg.org",     "concurrentRequestLimit": 1, "maxRequestsPerSecond": 1},
+    {"matchHost": "data.forgejo.org", "concurrentRequestLimit": 1, "maxRequestsPerSecond": 1},
+    {"matchHost": "code.forgejo.org", "concurrentRequestLimit": 1, "maxRequestsPerSecond": 1},
+  ],
+  "packageRules": [
+    {
+      "matchPackageNames": ["ghcr.io/nextcloud-releases/all-in-one"],
+      "enabled": false
+    },
+    {
+      "versioning": "regex:^v?(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:\\.(?<build>\\d+))?(?:_(?<compatibility>v?\\d+\\.\\d+\\.\\d+))?-ls(?<revision>\\d+)$",
+      "matchPackageNames": [
+        "/^(gh|ls)cr\\.io\\/linuxserver\\//"
+      ]
+    },
+    {
+      "matchPackageNames": [
+        "lscr.io/linuxserver/calibre-web",
+        "ghcr.io/linuxserver/calibre-web"
+      ],
+      "allowedVersions": "!/^v?[5-9]\\./"
+    },
+  ]
+}

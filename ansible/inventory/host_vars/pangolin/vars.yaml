@@ -1,0 +1,2 @@
+# The sudo password, read from the encrypted vault.yaml next to this file.
+ansible_become_password: "{{ vault_become_password }}"

@@ -1,0 +1,31 @@
+# Reboots the machines you name, in a safe order: guests first, Proxmox hosts last.
+# Usage:  ansible-playbook playbooks/reboot.yaml --limit docker-01,pve-01
+
+- name: Safety check
+  hosts: localhost
+  tasks:
+    - name: Refuse to run without --limit, so nothing reboots by accident
+      ansible.builtin.fail:
+        msg: "Name the machines to reboot, e.g. --limit docker-01,pve-01"
+      when: ansible_limit is not defined
+
+- name: Reboot the VMs and the VPS
+  hosts: proxmox_vms:vps
+  become: true
+  tasks:
+    - name: Reboot 
+      ansible.builtin.reboot: {}
+
+# Currently I keep pve-02 to manual reboots
+# - name: Reboot the Proxmox hosts, one at a time (all their guests restart)
+#   hosts: proxmox_hosts # logs in as root, so no become
+#   serial: 1 # if a host doesn't come back, Ansible stops before touching the next one
+#   tasks:
+#     - name: Reboot 
+#       ansible.builtin.reboot: {}
+
+- name: Reboot pve-01
+  hosts: pve-01 # logs in as root, so no become
+  tasks:
+    - name: Reboot 
+      ansible.builtin.reboot: {}

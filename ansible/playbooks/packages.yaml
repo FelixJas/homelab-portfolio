@@ -1,0 +1,10 @@
+- name: Install basic tools
+  hosts: proxmox_vms
+  become: true
+  tasks:
+    - name: Install the packages listed in base_packages
+      ansible.builtin.apt:
+        name: "{{base_packages}}"
+        state: present
+        update_cache: true
+        cache_valid_time: 3600

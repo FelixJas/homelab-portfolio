@@ -1,0 +1,91 @@
+# Weekly updates. Run manually:  ansible-playbook playbooks/updates.yaml
+# Before: run the Proxmox backup jobs. 
+# After: the manual steps in the checklist.
+
+- name: Update the Ubuntu VMs
+  hosts: proxmox_vms
+  become: true
+  # serial: 1 # finish one VM (including a reboot) before starting the next
+  tasks:
+    - name: Apt update
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: "{{ apt_upgrade_mode }}"
+        autoremove: true # remove old kernels and unused packages
+
+    - name: Docker prune
+      ansible.builtin.command: docker system prune --all --force
+      register: prune
+      changed_when: "'Total reclaimed space: 0B' not in prune.stdout"
+
+    - name: Check whether Ubuntu asks for a reboot
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: reboot_file
+
+    - name: Note whether a reboot is needed
+      ansible.builtin.set_fact:
+        reboot_needed: "{{ reboot_file.stat.exists }}"
+
+- name: Update the LXCs (they share the host's kernel, so no reboots)
+  hosts: lxcs # logs in as root, so no become
+  tasks:
+    - name: Apt update
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: "{{ apt_upgrade_mode }}"
+        autoremove: true
+
+- name: Update the VPS
+  hosts: vps
+  become: true
+  tasks:
+    - name: Apt update
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: "{{ apt_upgrade_mode }}"
+        autoremove: true
+
+    - name: Check whether Ubuntu asks for a reboot
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: reboot_file
+
+    - name: Note whether a reboot is needed
+      ansible.builtin.set_fact:
+        reboot_needed: "{{ reboot_file.stat.exists }}"
+
+- name: Update the Proxmox hosts
+  hosts: proxmox_hosts # logs in as root, so no become
+  tasks:
+    - name: Apt update
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: "{{ apt_upgrade_mode }}"
+        autoremove: true
+
+    - name: List the installed kernels
+      ansible.builtin.find:
+        paths: /boot
+        patterns: vmlinuz-*
+      register: kernels
+
+    - name: Note whether a reboot is needed (newest kernel is not the running one)
+      ansible.builtin.set_fact:
+        reboot_needed: >-
+          {{ (kernels.files | map(attribute='path') | community.general.version_sort | last) != '/boot/vmlinuz-' + ansible_facts['kernel'] }}
+        # 1. List kernel files
+        # 2. Look at theirs patths
+        # 3. Sort by version
+        # 4. Pick newest
+        # 5. Compare to current kernel
+
+- name: Summary
+  hosts: localhost
+  tasks:
+    - name: Machines that need a reboot
+      ansible.builtin.debug:
+        msg: "{{ hosts_to_reboot | join(',') if hosts_to_reboot else 'none' }}"
+      vars:
+        hosts_to_reboot: >-
+          {{ groups['all'] | map('extract', hostvars) | selectattr('reboot_needed', 'defined') | selectattr('reboot_needed') | map(attribute='inventory_hostname') | list }}

@@ -1,0 +1,20 @@
+# Settings for every machine in the inventory.
+
+# Your login user on the machines.
+admin_user: admin
+
+timezone: Europe/Berlin
+
+# Small tools every machine should have. Add to this list, not to the playbook.
+base_packages:
+  - curl
+  - git
+  - htop
+  - jq    # easy json queries
+  - ncdu  # interactice disk usage inspection
+  - tmux
+
+# "no" for VMs. Proxmox hosts will later override this with "prohibit-password",
+# because Ansible logs in there as root (with a key).
+ssh_permit_root_login: "no"
+apt_upgrade_mode: "yes"

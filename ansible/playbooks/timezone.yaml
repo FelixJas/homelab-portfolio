@@ -1,0 +1,7 @@
+- name: Set timezone and configure timesyncd
+  hosts: proxmox_vms
+  become: true
+  tasks:
+  - name: Set timezone to {{timezone}}.
+    community.general.timezone:
+      name: "{{timezone}}"

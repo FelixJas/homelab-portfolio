@@ -1,0 +1,18 @@
+# Installs Docker only. Containers themselves are deployed by Komodo, never by Ansible.
+# Settings for the role are in inventory/group_vars/docker_hosts/vars.yaml.
+- name: Install Docker
+  hosts: proxmox_vms
+  become: true
+  roles:
+    - geerlingguy.docker # does the actual installation
+  tasks:
+    - name: Create an appdata/ compose folder for docker.
+      ansible.builtin.file:
+        path: "{{ item }}" # loop items from below
+        state: directory
+        owner: "{{ admin_user }}"
+        group: "{{ admin_user }}"
+        mode: "0755" # octal system, rwx, r-x, r-x
+      loop:
+        - /opt/docker/appdata
+        - /opt/docker/compose

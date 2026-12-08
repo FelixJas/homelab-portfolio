@@ -1,0 +1,13 @@
+services:
+  app:
+    image: jc21/nginx-proxy-manager:2.16.0
+    container_name: nginx_proxy_manager
+    restart: unless-stopped
+    network_mode: "host"
+    # ports:
+    #   - '80:80'
+    #   - '81:81'
+    #  - '443:443'
+    volumes:
+      - /opt/docker/appdata/nginx_proxy_manager/data:/data
+      - /opt/docker/appdata/nginx_proxy_manager/letsencrypt:/etc/letsencrypt

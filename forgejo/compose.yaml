@@ -1,0 +1,45 @@
+networks:
+  forgejo:
+    external: false
+
+services:
+  server:
+    image: codeberg.org/forgejo/forgejo:15.0.11
+    container_name: forgejo
+    environment:
+      - USER_UID=1000
+      - USER_GID=1000
+    restart: always
+    networks:
+      - forgejo
+    volumes:
+      - /opt/docker/appdata/forgejo/data:/data
+      - /etc/localtime:/etc/localtime:ro
+    ports:
+      - '3001:3000'
+      - '222:22'
+
+  # Some security thing for the runner
+  docker-in-docker:
+    image: docker:29.9.2-dind
+    container_name: forgejo-dind
+    privileged: 'true'
+    command: ['dockerd', '-H', 'tcp://0.0.0.0:2375', '--tls=false']
+    restart: 'unless-stopped'
+
+  runner:
+    image: data.forgejo.org/forgejo/runner:13.2.1
+    links:
+      - docker-in-docker
+    depends_on:
+      docker-in-docker:
+        condition: service_started
+    container_name: forgejo-runner
+    environment:
+      DOCKER_HOST: tcp://docker-in-docker:2375
+    # User without root privileges, but with access to `./data`.
+    user: 1000:1000
+    volumes:
+      - /opt/docker/appdata/forgejo/runner/data:/data
+    restart: 'unless-stopped'
+    command: 'forgejo-runner daemon --config runner-config.yml'

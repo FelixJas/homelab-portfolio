@@ -1,0 +1,38 @@
+services:
+  freshrss:
+    image: freshrss/freshrss:1.30.4
+    container_name: freshrss
+    hostname: freshrss
+    
+    logging:
+      options:
+        max-size: 10m
+
+    ports:
+      # host:container — pick a free port on docker-01, NPM points here.
+      # If NPM shares a docker network with this stack, delete this block
+      # and add freshrss to that network instead (see bottom of file).
+      - "8085:80"
+
+    volumes:
+      - /opt/docker/appdata/FreshRSS:/var/www/FreshRSS/data
+      - /opt/docker/appdata/FreshRSS/extensions:/var/www/FreshRSS/extensions
+  
+    environment:
+      TZ: Europe/Berlin
+      CRON_MIN: '3,33'
+      TRUSTED_PROXY: 172.16.0.0/12 192.168.0.0/16
+      # Optional parameter to allow sending requests to certain internal hosts. By default all internal requests are blocked
+      # Examples: 127.0.0.1:8080, rss-bridge:80, etc.
+      #   or a CIDR notation: 0.0.0.0/0 (to allow any IPv4), ::/0 (to allow any IPv6)
+      # Setting * disables this check completely, allowing any host to be accessed (unsafe)
+      # INTERNAL_HOST_ALLOWLIST: rss-bridge:80 rsshub:1200
+
+    healthcheck:
+      test: ["CMD", "cli/health.php"]
+      timeout: 10s
+      start_period: 60s
+      start_interval: 11s
+      interval: 75s
+      retries: 3
+    restart: unless-stopped

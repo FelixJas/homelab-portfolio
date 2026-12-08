@@ -1,0 +1,10 @@
+# Playbook for a whole site
+# Good practice to only include playbooks achieving a state like installed packages.
+# Playbooks for actions like updating should be executed manually.
+# New VM only:  ansible-playbook site.yaml --limit <name>
+- import_playbook: playbooks/qemu-guest-agent.yaml
+- import_playbook: playbooks/timezone.yaml
+# - import_playbook: playbooks/zsh.yaml
+- import_playbook: playbooks/packages.yaml
+- import_playbook: playbooks/ssh.yaml
+- import_playbook: playbooks/docker.yaml

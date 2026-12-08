@@ -1,0 +1,8 @@
+# Settings for every machine in the docker_hosts group.
+
+# Where your compose files expect container data.
+appdata_dir: /opt/docker/appdata
+
+# Read by the geerlingguy.docker role: these users may use docker without sudo.
+docker_users:
+  - "{{ admin_user }}"

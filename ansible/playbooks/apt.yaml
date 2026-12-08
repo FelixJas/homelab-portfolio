@@ -1,0 +1,8 @@
+- name: Upgrade Ubuntu packages
+  hosts: all
+  become: true 
+  tasks:
+    - name: apt
+      ansible.builtin.apt:  # ansible module
+        update_cache: true  # true/ false
+        upgrade: 'yes'      # yes is safest, but e.g. proxmox prefers full

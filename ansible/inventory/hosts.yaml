@@ -1,0 +1,40 @@
+all:
+  children: # nesting of groups
+    proxmox_vms:
+      hosts: # machines to include
+        docker-01:
+          ansible_host: 192.168.2.101
+        forgejo:
+          ansible_host: 192.168.2.102
+        gpu-01:
+          ansible_host: 192.168.2.201
+        overleaf: # Installed via Overleaf Toolkit (not managed by Komodo)
+          ansible_host: 192.168.2.105 
+
+    lxcs:
+      vars:
+        ansible_user: root # LXCs: log in as root
+      hosts:
+        file-share:
+          ansible_host: 192.168.2.100
+        adguard:
+          ansible_host: 192.168.2.103
+        pbs:
+          ansible_host: 192.168.2.200
+          apt_upgrade_mode: dist
+
+    proxmox_hosts:  # the hypervisors themselves
+      vars: 
+        ansible_user: root
+        apt_upgrade_mode: dist
+      hosts:
+        pve-01:
+          ansible_host: 192.168.2.39
+        pve-02:
+          ansible_host: 192.168.2.26
+
+    vps:
+      hosts:
+        pangolin:
+          ansible_host: vps.example.com
+          ansible_user: admin

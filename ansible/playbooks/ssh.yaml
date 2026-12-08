@@ -1,0 +1,26 @@
+- name: Allow only key-based SSH logins
+  hosts: proxmox_vms:vps
+  become: true
+  tasks:
+    - name: Write SSH Settings
+      ansible.builtin.copy:
+        # `10-` puts these configs before those of cloud-init which start with `50-`.
+        dest: /etc/ssh/sshd_config.d/10-homelab.conf
+        content: |
+          # Managed by Ansible (playbooks/ssh.yaml), otherwise overwritten here.
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+          PermitRootLogin {{ssh_permit_root_login}}
+        owner: root
+        group: root
+        mode: "0644" # user rw, group r, anyone r,
+        # Test new file before deployment, to avoid loosing access to VM.
+        validate: /usr/sbin/sshd -t -f %s  
+      # Triggers handler defined below. Only runs if something really changed, not with every call of the playbook.
+      notify: Reload SSH
+
+  handlers:
+    - name: Reload SSH
+      ansible.builtin.service:
+        name: ssh
+        state: reloaded

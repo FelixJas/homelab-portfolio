@@ -1,0 +1,15 @@
+- name: Install qemu-guest-agent
+  hosts: proxmox_vms
+  become: true
+  tasks:
+    - name: Install qemu-guest-agent
+      ansible.builtin.apt:
+        name: qemu-guest-agent
+        state: present
+        update_cache: true
+        cache_valid_time: 3600 # skip "apt update" if it ran within the last hour
+
+    - name: Make sure the agent is running
+      ansible.builtin.service:
+        name: qemu-guest-agent
+        state: started

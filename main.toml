@@ -1,0 +1,403 @@
+[[server]]
+name = "gpu-01"
+[server.config]
+enabled = true
+
+##
+
+[[server]]
+name = "docker-01"
+[server.config]
+enabled = true
+
+##
+
+[[stack]]
+name = "actualbudget"
+tags = ["auto-deploy"]
+[stack.config]
+server = "docker-01"
+linked_repo = "Homelab"
+run_directory = "actualbudget"
+
+##
+
+[[stack]]
+name = "bookorbit"
+tags = ["auto-deploy"]
+[stack.config]
+server = "docker-01"
+linked_repo = "Homelab"
+run_directory = "bookorbit"
+environment = """
+  # Docker image to run. Pin a sha-* tag or @sha256 digest for stricter deploys.
+# I switched this into the compose so renovate can work on it.
+# APP_IMAGE=ghcr.io/bookorbit/bookorbit:latest
+
+# App publish port on host
+APP_PORT=3002
+
+# Host folder that appears as /books in the container.
+# Point this at your library root; use an absolute path on NAS/Portainer installs.
+BOOKS_HOST_PATH=/mnt/books
+HOST_PATH=/opt/docker/appdata/bookorbit
+
+# Container runtime UID/GID for files written to app-managed data folders.
+# Most users can leave these defaults.
+# Needed to change to 101000 to use Proxmox VirtioFS directory mapping.
+PUID=101000
+PGID=101000
+
+# Database credentials
+POSTGRES_USER=bookorbit
+POSTGRES_PASSWORD=[[BOOKORBIT_DB_PW]]
+POSTGRES_DB=bookorbit
+
+# App secrets
+JWT_SECRET=[[BOOKORBIT_JWT_SECRET]]
+BOOK_REQUEST_ENCRYPTION_KEY=[[BOOKORBIT_REQUESTS]]
+# Required for the initial /auth/setup endpoint (x-setup-token header)
+SETUP_BOOTSTRAP_TOKEN=[[BOOKORBIT_SETUP]]
+
+# External/public URL used by emails and Kobo endpoints
+APP_URL=https://bookorbit.example.com
+
+# Node.js JavaScript heap limit in MB. Raise this for very large libraries, 250K+ books.
+NODE_MAX_OLD_SPACE_SIZE=2048
+
+# --- Optional overrides (uncomment to set) ---
+
+# If you already run your own PostgreSQL, set DATABASE_URL and remove the
+# postgres service from docker-compose.yml. Your instance must have the
+# uuid-ossp, pg_trgm, and vector (pgvector) extensions available.
+# DATABASE_URL=postgres://user:password@yourhost:5432/bookorbit
+# Or set individual parts (POSTGRES_HOST, POSTGRES_PORT, POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB)
+
+# CORS origin for the frontend when served from a different domain than APP_URL
+# CLIENT_URL=https://app.example.com
+
+# Container folder used as the top of the library creation folder picker.
+# Defaults to / when unset. Set to /books to hide other container root folders.
+# LIBRARY_BROWSE_ROOT=/books
+
+# Set to false only if your platform manages bind mount ownership externally.
+# BOOKORBIT_FIX_PERMISSIONS=true
+
+# Recommended if you store SMTP provider credentials (generate: openssl rand -hex 32)
+# EMAIL_ENCRYPTION_KEY=
+
+# Recommended if you store migration source credentials (generate: openssl rand -hex 32)
+# MIGRATION_ENCRYPTION_KEY=
+
+# Log level (default: info). Set to debug for verbose output.
+# LOG_LEVEL=info
+
+# Allow OIDC issuer/discovery URLs that resolve to private/local addresses.
+# Default false. Enable only in trusted self-hosted networks.
+# OIDC_ALLOW_LOCAL_ISSUERS=false
+
+# Optional: allow Cloudflare Web Analytics beacon when using automatic setup.
+# Keep unset/false to preserve strict CSP (`script-src 'self'`).
+# CSP_ALLOW_CLOUDFLARE_INSIGHTS=false
+"""
+
+##
+
+[[stack]]
+name = "forgejo"
+tags = ["auto-deploy"]
+[stack.config]
+server = "docker-01"
+linked_repo = "Homelab"
+run_directory = "forgejo"
+
+##
+
+[[stack]]
+name = "freshrss"
+tags = ["auto-deploy"]
+[stack.config]
+server = "docker-01"
+linked_repo = "Homelab"
+run_directory = "FreshRSS"
+
+##
+
+[[stack]]
+name = "immich"
+tags = ["auto-deploy"]
+[stack.config]
+server = "docker-01"
+linked_repo = "Homelab"
+webhook_enabled = false
+run_directory = "immich-app"
+environment = """
+# You can find documentation for all the supported env variables at https://docs.immich.app/install/environment-variables
+
+# The location where your uploaded files are stored
+UPLOAD_LOCATION=/mnt/immich_data/library
+
+# The location where your database files are stored. Network shares are not supported for the database
+DB_DATA_LOCATION=/opt/docker/appdata/immich-app/postgres
+
+TZ=Europe/Berlin
+
+# Connection secret for postgres. You should change it to a random password
+# Please use only the characters `A-Za-z0-9`, without special characters or spaces
+DB_PASSWORD=[[IMMICH_DB_PW]]
+
+# The values below this line do not need to be changed
+###################################################################################
+DB_USERNAME=postgres
+DB_DATABASE_NAME=immich
+"""
+
+##
+
+[[stack]]
+name = "immich-ml-remote"
+tags = ["auto-deploy"]
+[stack.config]
+server = "gpu-01"
+linked_repo = "Homelab"
+run_directory = "immich-ml-remote"
+
+##
+
+[[stack]]
+name = "jellyfin"
+tags = ["auto-deploy"]
+[stack.config]
+server = "docker-01"
+linked_repo = "Homelab"
+run_directory = "jellyfin"
+environment = """
+TZ=Europe/Berlin
+PUID=1000
+PGID=1000
+URL=https://jellyfin.example.com
+"""
+
+##
+
+[[stack]]
+name = "newt"
+tags = ["auto-deploy"]
+[stack.config]
+server = "docker-01"
+linked_repo = "Homelab"
+run_directory = "newt"
+environment = """
+TZ=Europe/Berlin
+NEWT_ID=[[NEWT_ID]]
+NEWT_SECRET=[[NEWT_SECRET]]
+"""
+
+##
+
+[[stack]]
+name = "nextcloud"
+[stack.config]
+server = "docker-01"
+linked_repo = "Homelab"
+run_directory = "nextcloud"
+
+##
+
+[[repo]]
+name = "Homelab"
+[repo.config]
+server = "docker-01"
+git_account = "FelixJas"
+repo = "FelixJas/Homelab"
+
+##
+
+[[procedure]]
+name = "Backup Core Database"
+description = "Triggers the Core database backup at the scheduled time."
+tags = ["system"]
+config.schedule = "Every day at 01:00"
+
+[[procedure.config.stage]]
+name = "Stage 1"
+enabled = true
+executions = [
+  { execution.type = "BackupCoreDatabase", execution.params = {}, enabled = true }
+]
+
+##
+
+[[procedure]]
+name = "Global Auto Update"
+description = "Pulls and auto updates Stacks and Deployments using 'poll_for_updates' or 'auto_update'."
+tags = ["system"]
+config.schedule = "Every day at 03:00"
+
+[[procedure.config.stage]]
+name = "Stage 1"
+enabled = true
+executions = [
+  { execution.type = "GlobalAutoUpdate", execution.params.skip_auto_update = false, enabled = true }
+]
+
+##
+
+[[procedure]]
+name = "Rotate Server Keys"
+description = "Rotates all currently connected Server keys."
+tags = ["system"]
+config.schedule = "Every day at 06:00"
+
+[[procedure.config.stage]]
+name = "Stage 1"
+enabled = true
+executions = [
+  { execution.type = "RotateAllServerKeys", execution.params = {}, enabled = true }
+]
+
+##
+
+[[procedure]]
+name = "update-stacks"
+
+[[procedure.config.stage]]
+name = "Stage 1"
+enabled = true
+executions = [
+  { execution.type = "PullRepo", execution.params.repo = "Homelab", enabled = true }
+]
+
+[[procedure.config.stage]]
+name = "Stage 2"
+enabled = true
+executions = [
+  { execution.type = "BatchDeployStackIfChanged", execution.params.pattern = "*", execution.params.tags = ["auto-deploy"], enabled = true }
+]
+
+##
+
+[[action]]
+name = "batch-deploy-changed-and-exclude"
+[action.config]
+file_contents = """
+// add values to each filter to NOT re-deploy if stack contains X
+const REPOS = ARGS.REPOS === undefined ? [] : ARGS.REPOS.split(','); // Stack X Repo 'MyName/MyRepo' includes ANY part of string Y from list
+const SERVER_IDS = ARGS.SERVER_IDS === undefined ? [] : ARGS.SERVER_ID.split(','); // Stack X Server '67659da61af880a9d21f25be' matches string Y from list
+const TAGS = ARGS.TAGS === undefined ? [] : ARGS.TAGS.split(','); // Stack X Tags A,B,C like 'myCoolTag' matches string Y from list
+const STACKS = ARGS.STACKS === undefined ? [] : ARGS.STACKS.split(','); // Stack 'my-cool-stack' matches ANY part of string Y from list
+const SERVICES = ARGS.SERVICES === undefined ? [] : ARGS.SERVICES.split(','); // Stack X Service 'my-cool-service' includes ANY part of string Y from list
+const IMAGES = ARGS.IMAGES === undefined ? [] : ARGS.IMAGES.split(','); // Stack X Image 'lscr.io/linuxserver/socket-proxy:latest' includes ANY part of string Y from list
+
+// if ARGS.COMMIT is not present and `true` then this action will only "dry run" the changes
+// it will log to console what it *would* do but will not actually execute any changes
+const commit = ARGS.COMMIT === 'true' || ARGS.COMMIT === true;
+
+// used for getting common values found in two different lists
+const intersect = (a: Array<any>, b: Array<any>) => {
+    const setA = new Set(a);
+    const setB = new Set(b);
+    const intersection = new Set([...setA].filter(x => setB.has(x)));
+    return Array.from(intersection);
+}
+
+// formats stack names nicely in console out
+const formatColumns = (arr: string[], numCols: number) => {
+  if (!arr || arr.length === 0) return "";
+
+  // Calculate the width of each column (based on longest string in that column)
+  const colWidths = Array.from({ length: numCols }, (_, colIndex) => {
+    let maxWidth = 0;
+    for (let i = colIndex; i < arr.length; i += numCols) {
+      if (arr[i].length > maxWidth) maxWidth = arr[i].length;
+    }
+    return maxWidth;
+  });
+
+  // Build the output row by row
+  const rows = [];
+  for (let i = 0; i < arr.length; i += numCols) {
+    const rowItems = arr.slice(i, i + numCols);
+    const row = rowItems
+      .map((item, colIndex) => item.padEnd(colWidths[colIndex]))
+      .join("  "); // 2-space separator between columns
+    rows.push(row.trimEnd());
+  }
+
+  return rows.join("\n");
+}
+
+const availableUpdates = await komodo.read('ListStacks', {});
+
+let userTags: string[] = [];
+let tagsList: Types.ListTagsResponse;
+if(TAGS.length > 0) {
+  tagsList = await komodo.read('ListTags', {});
+  userTags = tagsList.filter(x => TAGS.includes(x.name)).map(x => x._id.$oid);
+}
+
+const excluded: string[] = [];
+
+const candidates = availableUpdates.filter(x => {
+  if(REPOS.length > 0 && REPOS.some(x => x.info.repo.includes(x))) {
+      excluded.push(`${x.name} => repo`);
+      return false;
+  }
+  if(SERVER_IDS.length > 0 && SERVER_IDS.includes(x.info.server_id)) {
+    excluded.push(`${x.name} => server`);
+    return false;
+  }
+  if(TAGS.length > 0 && intersect(userTags, x.tags).length > 0) {
+    const intersectedTags = intersect(userTags, x.tags);
+    excluded.push(`${x.name} => tags ${tagsList.filter(x => intersectedTags.includes(x._id.$oid)).map(x => x.name).join(',')}`);
+    return false;
+  }
+  if(STACKS.length > 0 && STACKS.some(y => x.name.includes(y))) {
+    excluded.push(`${x.name} => stack`);
+    return false;
+  }
+  if(SERVICES.length > 0) {
+    const s = x.info.services.map(x => x.service);
+    if(s.some(x => SERVICES.some(y => x.includes(y)))) {
+      excluded.push(`${x.name} => service`);
+      return false;
+    }
+  }
+  if(IMAGES.length > 0) {
+    const s = x.info.services.map(x => x.image);
+    if(s.some(x => IMAGES.includes(y => y.includes(s)))) {
+      excluded.push(`${x.name} => image`);
+      return false;
+    }
+  }
+  return true;
+});
+
+if(excluded.length > 0) {
+  console.log(`Excluded ${excluded.length} Stacks:\n${formatColumns(excluded, 3)}`);
+}
+
+console.log(`\n${commit === false ? '[DRY RUN] ' : ''}Will deploy ${candidates.length} if changed:
+${formatColumns(candidates.map(x => x.name), 3)}`);
+
+if(commit) {
+  await komodo.execute('BatchDeployStackIfChanged', {pattern: candidates.map(x => x.name).join(',')});
+}
+"""
+
+##
+
+[[builder]]
+name = "docker-01"
+[builder.config]
+type = "Server"
+params.servers = ["docker-01"]
+
+##
+
+[[resource_sync]]
+name = "Homelab-Sync"
+[resource_sync.config]
+linked_repo = "Homelab"
+resource_path = ["main.toml"]
+managed = true

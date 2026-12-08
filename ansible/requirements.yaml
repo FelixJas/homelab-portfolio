@@ -1,0 +1,6 @@
+# Install or update with: ansible-galaxy install -r requirements.yaml
+collections:
+  - name: community.general # For timezone stuff
+roles:
+  - name: geerlingguy.docker # https://github.com/geerlingguy/ansible-role-docker
+    version: 8.0.0
