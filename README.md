@@ -4,6 +4,8 @@ Infrastructure-as-code for my self-hosted homelab, which I built and run to lear
 
 > This is a sanitized public snapshot of my private infrastructure repository. Hostnames and domains have been changed.
 
+Check out [data-science-portfolio](https://github.com/FelixJas/data-science-portfolio) for my data science centric portfolio.
+
 ## Highlights
 
 - **Real users**: used daily by family and friends, so updates, backups and uptime matter
